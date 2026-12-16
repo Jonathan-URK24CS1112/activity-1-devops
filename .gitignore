@@ -2,5 +2,5 @@ venv/
 .venv/
 __pycache__/
 *.py[cod]
-food_ordering.db
+*.db
 .env

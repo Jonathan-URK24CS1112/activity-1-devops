@@ -1,13 +1,15 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session
+import os
 import sqlite3
 from pathlib import Path
 from datetime import datetime
+from secrets import token_hex
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "food_ordering.db"
 
 app = Flask(__name__)
-app.secret_key = "classroom-demo-secret-key"  # Change this for real deployments.
+app.secret_key = os.environ.get("SECRET_KEY") or token_hex(32)
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
@@ -55,6 +57,7 @@ def init_db():
             FOREIGN KEY (order_id) REFERENCES orders(id)
         );
         """)
+        db.execute("BEGIN IMMEDIATE")
         count = db.execute("SELECT COUNT(*) FROM restaurants").fetchone()[0]
         if count == 0:
             db.executemany("INSERT INTO restaurants(name, location) VALUES (?, ?)", [
@@ -251,6 +254,8 @@ def logout():
     flash("You have been signed out.", "success")
     return redirect(url_for("home"))
 
+init_db()
+
 if __name__ == "__main__":
-    init_db()
-    app.run(debug=True, port=5000)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", debug=False, port=port)
